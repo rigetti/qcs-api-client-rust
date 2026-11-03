@@ -108,7 +108,7 @@ version = '0.29.0'
 [workspace.dependencies.qcs-api-client-openapi-internal]
 path = 'qcs-api-client-openapi/internal'
 registry = 'rigetti-cargo'
-version = '0.29.0'
+version = '0.29.1'
 
 [workspace.dependencies.qcs-dependencies-client]
 version = '0.6'
