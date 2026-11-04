@@ -389,11 +389,11 @@ class OAuthSession:
         The [`AuthServer`] that issues the tokens.
         """
     @property
-    def payload(self) -> RefreshToken  |  ClientConfiguration  |  ExternallyManaged  |  AuthTokens:
+    def payload(self) -> RefreshToken  |  ClientCredentials  |  ExternallyManaged  |  AuthTokens:
         r"""
         The grant type to use to request an access token.
         """
-    def __new__(cls, payload: RefreshToken  |  ClientConfiguration  |  ExternallyManaged  |  AuthTokens, auth_server: AuthServer, access_token: typing.Optional[SecretAccessToken] = None) -> OAuthSession: ...
+    def __new__(cls, payload: RefreshToken  |  ClientCredentials  |  ExternallyManaged  |  AuthTokens, auth_server: AuthServer, access_token: typing.Optional[SecretAccessToken] = None) -> OAuthSession: ...
     def __repr__(self) -> builtins.str:
         r"""
         Implements `__repr__` for Python in terms of the Rust

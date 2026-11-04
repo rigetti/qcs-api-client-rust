@@ -261,7 +261,7 @@ impl AuthTokens {
 
 #[cfg(feature = "stubs")]
 pyo3_stub_gen::impl_stub_type!(
-    OAuthGrant = RefreshToken | ClientConfiguration | ExternallyManaged | AuthTokens
+    OAuthGrant = RefreshToken | ClientCredentials | ExternallyManaged | AuthTokens
 );
 
 impl_repr!(OAuthSession);

@@ -6,6 +6,7 @@ from qcs_api_client_common import QcsApiClientError
 from qcs_api_client_common.configuration import (
     AuthServer,
     ClientConfiguration,
+    ClientCredentials,
     ExternallyManaged,
     OAuthSession,
     RefreshToken,
@@ -228,6 +229,25 @@ class TestCredentials:
         assert credentials.access_token.secret == "access"
         assert credentials.auth_server == auth_server
         assert credentials.payload == payload
+
+    def test_client_credentials_payload(self):
+        payload = ClientCredentials("client_id", "client_secret")
+        auth_server = AuthServer("some_client_id", "some_issuer")
+        session = OAuthSession(payload, auth_server)
+        assert isinstance(session.payload, ClientCredentials)
+        assert session.payload.client_id == "client_id"
+        assert session.auth_server == auth_server
+
+    def test_externally_managed_payload(self):
+        payload = ExternallyManaged(lambda _auth_server: "access")
+        session = OAuthSession(payload, AuthServer("some_client_id", "some_issuer"))
+        assert isinstance(session.payload, ExternallyManaged)
+
+    def test_client_configuration_is_not_a_valid_payload(self):
+        """A `ClientConfiguration` is not an `OAuthGrant`; the type stub must reject it too."""
+        auth_server = AuthServer("some_client_id", "some_issuer")
+        with pytest.raises(TypeError):
+            OAuthSession(ClientConfiguration(), auth_server)  # type: ignore[arg-type]  # ty: ignore[invalid-argument-type]
 
 
 class TestOAuthSession:

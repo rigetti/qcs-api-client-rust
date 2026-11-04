@@ -1,3 +1,9 @@
+## 0.27.3 (2026-11-04)
+
+### Fixes
+
+- correct Python stub type of OAuthSession payload
+
 ## 0.27.2 (2026-11-04)
 
 ### Fixes
