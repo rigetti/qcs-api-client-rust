@@ -2491,9 +2491,9 @@ dependencies = [
 
 [[package]]
 name = "optipy"
-version = "0.2.2"
+version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a175ca1709db59997095c070d8a7937b7b1e17d220a7021d33aac0c5f1d33f1c"
+checksum = "c0947ce79c9a883844a6162abf15e30d83d514f26dc184708233ea89f77ee1bc"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -3069,7 +3069,7 @@ dependencies = [
 
 [[package]]
 name = "qcs-api-client-common"
-version = "0.27.1"
+version = "0.27.2-rc.0"
 dependencies = [
  "async-tempfile",
  "async-trait",
@@ -3586,13 +3586,13 @@ dependencies = [
 
 [[package]]
 name = "rigetti-pyo3"
-version = "0.8.3"
+version = "0.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9b6cb25f66100ac5f06eb67a38c2080e83508c8aefff7f2af14bdfaaa9c95b1c"
+checksum = "d679679d09a1d341c74d70ae6b35cb858a3ecaa55980f6a7d5b2c37360e28c20"
 dependencies = [
  "indexmap 2.14.2",
  "itertools 0.14.0",
- "optipy 0.2.2",
+ "optipy 0.2.3",
  "pastey",
  "pyo3",
  "pyo3-async-runtimes",
