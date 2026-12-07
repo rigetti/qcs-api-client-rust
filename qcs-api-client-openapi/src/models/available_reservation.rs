@@ -31,7 +31,7 @@ pub struct AvailableReservation {
     pub duration: String,
 
     #[serde(rename = "endTime")]
-    pub end_time: chrono::DateTime<chrono::FixedOffset>,
+    pub end_time: jiff::Timestamp,
 
     #[serde(rename = "price")]
     pub price: i64,
@@ -40,16 +40,16 @@ pub struct AvailableReservation {
     pub quantum_processor_id: String,
 
     #[serde(rename = "startTime")]
-    pub start_time: chrono::DateTime<chrono::FixedOffset>,
+    pub start_time: jiff::Timestamp,
 }
 
 impl AvailableReservation {
     pub fn new(
         duration: String,
-        end_time: chrono::DateTime<chrono::FixedOffset>,
+        end_time: jiff::Timestamp,
         price: i64,
         quantum_processor_id: String,
-        start_time: chrono::DateTime<chrono::FixedOffset>,
+        start_time: jiff::Timestamp,
     ) -> AvailableReservation {
         AvailableReservation {
             duration,

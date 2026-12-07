@@ -45,7 +45,9 @@ pub fn duration_from_response(
     headers: &qcs_dependencies_client::http::HeaderMap,
     backoff: &mut ExponentialBackoff,
 ) -> Option<Duration> {
-    use time::{OffsetDateTime, format_description::well_known::Rfc2822};
+    use jiff::{Timestamp, fmt::rfc2822::DateTimeParser};
+
+    static RFC_2822: DateTimeParser = DateTimeParser::new();
 
     if status_code_is_retry(status) {
         if let Some(value) = headers.get(qcs_dependencies_client::http::header::RETRY_AFTER)
@@ -53,10 +55,8 @@ pub fn duration_from_response(
         {
             if let Ok(value) = value.parse::<u64>() {
                 return Some(Duration::from_secs(value));
-            } else if let Ok(date) = OffsetDateTime::parse(value, &Rfc2822) {
-                let duration = date - OffsetDateTime::now_utc();
-                // Convert from time::Duration to std::time::Duration
-                // This will fail if the number is too large or negative
+            } else if let Ok(date) = RFC_2822.parse_timestamp(value) {
+                let duration = date.duration_since(Timestamp::now());
                 let std_duration: Duration = duration.try_into().ok()?;
                 return Some(std_duration);
             }
@@ -125,5 +125,129 @@ pub fn duration_from_io_error(
         }
     } else {
         None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use jiff::{SignedDuration, Timestamp, fmt::rfc2822::DateTimePrinter};
+    use qcs_dependencies_client::http::{HeaderMap, HeaderValue, StatusCode, header::RETRY_AFTER};
+
+    use super::*;
+
+    fn retry_after(value: &str) -> HeaderMap {
+        let mut headers = HeaderMap::new();
+        headers.insert(RETRY_AFTER, HeaderValue::from_str(value).unwrap());
+        headers
+    }
+
+    fn backoff() -> ExponentialBackoff {
+        ExponentialBuilder::new().with_max_times(3).build()
+    }
+
+    #[test]
+    fn retry_after_seconds() {
+        let duration = duration_from_response(
+            StatusCode::TOO_MANY_REQUESTS,
+            &retry_after("7"),
+            &mut backoff(),
+        );
+        assert_eq!(duration, Some(Duration::from_secs(7)));
+    }
+
+    #[test]
+    fn retry_after_future_http_date() {
+        let date = Timestamp::now() + SignedDuration::from_secs(60);
+        let value = DateTimePrinter::new()
+            .timestamp_to_rfc9110_string(&date)
+            .unwrap();
+        let duration = duration_from_response(
+            StatusCode::SERVICE_UNAVAILABLE,
+            &retry_after(&value),
+            &mut backoff(),
+        )
+        .expect("a future date should yield a duration");
+        assert!(
+            duration > Duration::from_secs(50) && duration <= Duration::from_secs(60),
+            "{duration:?}"
+        );
+    }
+
+    #[test]
+    fn retry_after_rfc_2822_date_with_offset() {
+        let date = Timestamp::now() + SignedDuration::from_secs(120);
+        let zoned = date.to_zoned_datetime(jiff::tz::TimeZone::fixed(jiff::tz::offset(2)));
+        let value = DateTimePrinter::new()
+            .zoned_datetime_to_string(&zoned)
+            .unwrap();
+        let duration = duration_from_response(
+            StatusCode::BAD_GATEWAY,
+            &retry_after(&value),
+            &mut backoff(),
+        )
+        .expect("a future date should yield a duration");
+        assert!(
+            duration > Duration::from_secs(110) && duration <= Duration::from_secs(120),
+            "{duration:?}"
+        );
+    }
+
+    #[test]
+    fn retry_after_past_http_date_is_not_retried() {
+        let duration = duration_from_response(
+            StatusCode::TOO_MANY_REQUESTS,
+            &retry_after("Wed, 21 Oct 2015 07:28:00 GMT"),
+            &mut backoff(),
+        );
+        assert_eq!(duration, None);
+    }
+
+    #[test]
+    fn invalid_retry_after_falls_back_to_backoff() {
+        let duration = duration_from_response(
+            StatusCode::TOO_MANY_REQUESTS,
+            &retry_after("soon"),
+            &mut backoff(),
+        );
+        assert_eq!(duration, backoff().next());
+        assert!(duration.is_some());
+    }
+
+    #[test]
+    fn negative_retry_after_falls_back_to_backoff() {
+        let duration = duration_from_response(
+            StatusCode::TOO_MANY_REQUESTS,
+            &retry_after("-5"),
+            &mut backoff(),
+        );
+        assert_eq!(duration, backoff().next());
+    }
+
+    #[test]
+    fn retry_after_named_zone_is_honored() {
+        let date = Timestamp::now() + SignedDuration::from_secs(3600 * 5 + 60);
+        let zoned = date.to_zoned_datetime(jiff::tz::TimeZone::fixed(jiff::tz::offset(-5)));
+        let value = DateTimePrinter::new()
+            .zoned_datetime_to_string(&zoned)
+            .unwrap()
+            .replace("-0500", "EST");
+        let duration = duration_from_response(
+            StatusCode::SERVICE_UNAVAILABLE,
+            &retry_after(&value),
+            &mut backoff(),
+        )
+        .expect("an obsolete zone name should be parsed");
+        assert!(
+            duration > Duration::from_secs(3600 * 5)
+                && duration <= Duration::from_secs(3600 * 5 + 60),
+            "{duration:?}"
+        );
+    }
+
+    #[test]
+    fn non_retry_status_is_not_retried() {
+        let duration =
+            duration_from_response(StatusCode::BAD_REQUEST, &retry_after("7"), &mut backoff());
+        assert_eq!(duration, None);
     }
 }

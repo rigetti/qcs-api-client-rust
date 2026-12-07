@@ -37,7 +37,7 @@ pub struct Announcement {
     pub content_html: String,
     /// The RFC3339-format time the announcement was created.
     #[serde(rename = "createdAt")]
-    pub created_at: chrono::DateTime<chrono::FixedOffset>,
+    pub created_at: jiff::Timestamp,
 
     #[serde(rename = "id")]
     pub id: i64,
@@ -48,7 +48,7 @@ impl Announcement {
     pub fn new(
         active: bool,
         content_html: String,
-        created_at: chrono::DateTime<chrono::FixedOffset>,
+        created_at: jiff::Timestamp,
         id: i64,
     ) -> Announcement {
         Announcement {

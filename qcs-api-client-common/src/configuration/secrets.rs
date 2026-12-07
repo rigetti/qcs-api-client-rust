@@ -5,9 +5,8 @@ use std::path::{Path, PathBuf};
 
 use figment::Figment;
 use figment::providers::{Format, Toml};
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
-use time::format_description::well_known::Rfc3339;
-use time::{OffsetDateTime, PrimitiveDateTime};
 use toml_edit::{DocumentMut, Item};
 
 use crate::configuration::LoadError;
@@ -131,7 +130,7 @@ impl Secrets {
         credentials_name: &str,
         refresh_token: Option<&SecretRefreshToken>,
         access_token: &SecretAccessToken,
-        updated_at: OffsetDateTime,
+        updated_at: Timestamp,
     ) -> Result<(), WriteError> {
         // Read the current contents of the secrets file
         let secrets_string = tokio::fs::read_to_string(&secrets_path)
@@ -151,12 +150,11 @@ impl Secrets {
         let current_updated_at = token_payload
             .get("updated_at")
             .and_then(|v| v.as_str())
-            .and_then(|s| PrimitiveDateTime::parse(s, &Rfc3339).ok())
-            .map(PrimitiveDateTime::assume_utc);
+            .and_then(|s| s.parse::<Timestamp>().ok());
 
         let did_update_access_token = if current_updated_at.is_none_or(|dt| dt < updated_at) {
             token_payload["access_token"] = access_token.secret().into();
-            token_payload["updated_at"] = updated_at.format(&Rfc3339)?.into();
+            token_payload["updated_at"] = updated_at.to_string().into();
             true
         } else {
             false
@@ -228,12 +226,8 @@ pub struct TokenPayload {
     /// The access token for this credential.
     pub access_token: Option<SecretAccessToken>,
     /// The time at which this token was last updated.
-    #[serde(
-        default,
-        deserialize_with = "time::serde::rfc3339::option::deserialize",
-        serialize_with = "time::serde::rfc3339::option::serialize"
-    )]
-    pub updated_at: Option<OffsetDateTime>,
+    #[serde(default)]
+    pub updated_at: Option<Timestamp>,
 
     // The below fields are retained for (de)serialization for compatibility with other
     // libraries that use token payloads, but are not relevant here.
@@ -251,7 +245,7 @@ mod describe_load {
     use std::os::unix::fs::PermissionsExt;
     use std::path::PathBuf;
 
-    use time::{OffsetDateTime, macros::datetime};
+    use jiff::Timestamp;
 
     use crate::configuration::secrets::{SECRETS_READ_ONLY_VAR, SecretAccessToken};
 
@@ -288,10 +282,8 @@ mod describe_load {
         });
     }
 
-    const fn max_rfc3339() -> OffsetDateTime {
-        // PrimitiveDateTime::MAX can be larger than what can fit in a RFC3339 timestamp if the `time` crate's `large-dates` feature is enabled.
-        // Instead of asserting that the `time` crate's `large-dates` feature is disabled, we use a hardcoded max value here.
-        datetime!(9999-12-31 23:59:59.999_999_999).assume_utc()
+    const fn max_timestamp() -> Timestamp {
+        Timestamp::MAX
     }
 
     #[test]
@@ -332,8 +324,8 @@ token_type = "Bearer"
             rt.block_on(async {
                 // Create array of token updates with different timestamps
                 let token_updates = [
-                    ("new_access_token", max_rfc3339()),
-                    ("stale_access_token", OffsetDateTime::now_utc()),
+                    ("new_access_token", max_timestamp()),
+                    ("stale_access_token", Timestamp::now()),
                 ];
 
                 for (access_token, updated_at) in token_updates {
@@ -359,7 +351,7 @@ token_type = "Bearer"
                     payload.access_token.unwrap(),
                     SecretAccessToken::from("new_access_token")
                 );
-                assert_eq!(payload.updated_at.unwrap(), max_rfc3339());
+                assert_eq!(payload.updated_at.unwrap(), max_timestamp());
                 let new_permissions = std::fs::metadata("secrets.toml")
                     .expect("Should be able to get file metadata")
                     .permissions();
@@ -462,5 +454,105 @@ token_type = "Bearer"
 
             Ok(())
         });
+    }
+}
+
+#[cfg(test)]
+mod describe_updated_at {
+    use jiff::Timestamp;
+
+    use super::{SecretAccessToken, Secrets, TokenPayload};
+
+    fn payload_toml(updated_at: Option<&str>) -> String {
+        updated_at.map_or_else(String::new, |value| format!("updated_at = \"{value}\"\n"))
+    }
+
+    #[rstest::rstest]
+    #[case::utc("2026-10-22T23:25:36Z", "2026-10-22T23:25:36Z")]
+    #[case::fractional("2026-10-22T23:25:36.460339Z", "2026-10-22T23:25:36.460339Z")]
+    #[case::nanoseconds("2026-10-22T23:25:36.123456789Z", "2026-10-22T23:25:36.123456789Z")]
+    #[case::space_separator("2026-10-22 23:25:36Z", "2026-10-22T23:25:36Z")]
+    #[case::positive_offset("2026-10-23T04:55:36+05:30", "2026-10-22T23:25:36Z")]
+    #[case::negative_offset("2026-10-22T16:25:36.5-07:00", "2026-10-22T23:25:36.5Z")]
+    fn deserializes_and_serializes_as_rfc3339_utc(#[case] input: &str, #[case] expected: &str) {
+        let payload: TokenPayload = toml::from_str(&payload_toml(Some(input))).unwrap();
+        assert_eq!(
+            payload.updated_at,
+            Some(expected.parse::<Timestamp>().unwrap())
+        );
+        let serialized = toml::to_string(&payload).unwrap();
+        assert!(
+            serialized.contains(&format!("updated_at = \"{expected}\"")),
+            "{serialized}"
+        );
+    }
+
+    #[test]
+    fn extreme_timestamps_round_trip() {
+        for value in [Timestamp::MIN, Timestamp::MAX] {
+            let payload = TokenPayload {
+                updated_at: Some(value),
+                ..TokenPayload::default()
+            };
+            let parsed: TokenPayload = toml::from_str(&toml::to_string(&payload).unwrap()).unwrap();
+            assert_eq!(parsed.updated_at, Some(value));
+        }
+    }
+
+    #[test]
+    fn missing_updated_at_is_none() {
+        let payload: TokenPayload = toml::from_str(&payload_toml(None)).unwrap();
+        assert_eq!(payload.updated_at, None);
+        assert!(!toml::to_string(&payload).unwrap().contains("updated_at"));
+    }
+
+    #[rstest::rstest]
+    #[case::missing_offset("2026-10-22T23:25:36")]
+    #[case::garbage("yesterday")]
+    fn invalid_updated_at_is_rejected(#[case] input: &str) {
+        assert!(toml::from_str::<TokenPayload>(&payload_toml(Some(input))).is_err());
+    }
+
+    async fn write(existing: Option<&str>, updated_at: Timestamp) -> String {
+        let dir = async_tempfile::TempDir::new().await.unwrap();
+        let path = dir.join("secrets.toml");
+        let contents = format!(
+            "[credentials.test.token_payload]\naccess_token = \"old\"\n{}",
+            payload_toml(existing)
+        );
+        tokio::fs::write(&path, contents).await.unwrap();
+        Secrets::write_tokens(
+            &path,
+            "test",
+            None,
+            &SecretAccessToken::from("new"),
+            updated_at,
+        )
+        .await
+        .unwrap();
+        tokio::fs::read_to_string(&path).await.unwrap()
+    }
+
+    #[tokio::test]
+    async fn writes_updated_at_as_rfc3339_utc_with_fraction() {
+        let updated_at = "2026-10-22T23:25:36.460339Z".parse().unwrap();
+        let written = write(None, updated_at).await;
+        assert!(written.contains("access_token = \"new\""), "{written}");
+        assert!(
+            written.contains("updated_at = \"2026-10-22T23:25:36.460339Z\""),
+            "{written}"
+        );
+    }
+
+    #[tokio::test]
+    async fn compares_existing_updated_at_using_its_offset() {
+        let existing = "2026-10-23T04:55:36+05:30";
+        let same_instant = "2026-10-22T23:25:36Z".parse().unwrap();
+        let written = write(Some(existing), same_instant).await;
+        assert!(written.contains("access_token = \"old\""), "{written}");
+
+        let later = "2026-10-22T23:25:37Z".parse().unwrap();
+        let written = write(Some(existing), later).await;
+        assert!(written.contains("access_token = \"new\""), "{written}");
     }
 }

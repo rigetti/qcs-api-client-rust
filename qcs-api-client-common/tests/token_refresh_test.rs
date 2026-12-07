@@ -2,11 +2,11 @@
 
 use std::time::Duration;
 
+use jiff::Timestamp;
 use qcs_api_client_common::configuration::{
     ClientConfiguration, ConfigSource,
     secrets::{SECRETS_READ_ONLY_VAR, SecretAccessToken},
 };
-use time::{OffsetDateTime, format_description::well_known::Rfc3339};
 use toml_edit::DocumentMut;
 
 #[tokio::test]
@@ -14,7 +14,7 @@ async fn test_token_refresh() {
     let configuration = ClientConfiguration::load_default()
         .expect("Should be able to load valid QCS configuration.");
 
-    let before_refresh = OffsetDateTime::now_utc();
+    let before_refresh = Timestamp::now();
 
     let fresh_tokens = configuration
         .refresh()
@@ -70,11 +70,13 @@ async fn test_token_refresh() {
             );
 
             assert!(
-                OffsetDateTime::parse(
-                    token_payload.get("updated_at").unwrap().as_str().unwrap(),
-                    &Rfc3339
-                )
-                .unwrap()
+                token_payload
+                    .get("updated_at")
+                    .unwrap()
+                    .as_str()
+                    .unwrap()
+                    .parse::<Timestamp>()
+                    .unwrap()
                     > before_refresh
             );
         }

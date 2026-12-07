@@ -1,3 +1,9 @@
+## 0.28.0 (2026-12-07)
+
+### Breaking Changes
+
+- migrate from chrono (and time and humantime) to jiff
+
 ## 0.27.1 (2026-10-27)
 
 ### Fixes
@@ -10,16 +16,6 @@
 
 - OpenAPI client updates
 
-## 0.27.0-a.0 (2026-10-08)
-
-### Breaking Changes
-
-- empty commit: ensure this MR is a breaking change (see MR description)
-
-### Fixes
-
-- strip internal tag from operations in patch_schema
-
 ## 0.26.1 (2026-10-08)
 
 ### Features
@@ -27,12 +23,6 @@
 - update core-deps
 
 ## 0.26.0 (2026-09-21)
-
-### Breaking Changes
-
-- migrate from backoff (unmaintatined) to backon
-
-## 0.26.0-rc.0 (2026-09-21)
 
 ### Breaking Changes
 
@@ -98,20 +88,6 @@
 
 - update PyO3 and related dependencies; fix Windows CLI build
 
-## 0.19.0-rc.6 (2026-08-10)
-
-### Breaking Changes
-
-- update PyO3 and related dependencies
-
-### Fixes
-
-- try using the new job templates for CLI building
-- build.rs can't use cross-compilation flags
-- protobuf install
-- release-build folder name has changed
-- version variable has also changed
-
 ## 0.18.7 (2026-07-30)
 
 ### Fixes
@@ -123,16 +99,6 @@
 ### Fixes
 
 - macos CLI build requires updated `rustc`; ensure Windows build can't break in the same way
-
-## 0.18.6-rc.1 (2026-07-30)
-
-### Fixes
-
-- macos CLI build
-- need to update PATH on Windows
-- Windows path manipulation
-- prerelease label must be Python-compatible
-- use default macos version
 
 ## 0.18.5 (2026-07-28)
 
@@ -158,73 +124,11 @@
 
 - use package registry for CLI assets, permitting 'glab release download' to retrieve them
 
-## 0.18.2-dev.0 (2026-06-01)
-
-### Fixes
-
-- use package registry for CLI assets, permitting 'glab release download' to retrieve them
-
 ## 0.18.1 (2026-05-16)
 
 ### Features
 
 - use 'core-deps' client crate
-
-## 0.18.1-dev.4 (2026-05-14)
-
-### Features
-
-- use 'core-deps' client crate
-- update protobuf schema
-
-### Fixes
-
-- dasel invocation (mostly Claude)
-- test release again
-
-## 0.18.1-dev.3 (2026-05-14)
-
-### Features
-
-- use 'core-deps' client crate
-- update protobuf schema
-
-### Fixes
-
-- dasel invocation (mostly Claude)
-
-## 0.18.1-dev.2 (2026-05-14)
-
-### Features
-
-- use 'core-deps' client crate
-- update protobuf schema
-
-### Fixes
-
-- dasel invocation (mostly Claude)
-
-## 0.18.1-dev.1 (2026-05-14)
-
-### Features
-
-- use 'core-deps' client crate
-- update protobuf schema
-
-### Fixes
-
-- dasel invocation (mostly Claude)
-
-## 0.18.1-dev.0 (2026-05-13)
-
-### Features
-
-- use 'core-deps' client crate
-- update protobuf schema
-
-### Fixes
-
-- dasel invocation (mostly Claude)
 
 ## 0.18.0 (2026-05-04)
 
@@ -265,12 +169,6 @@
 - update QCS schema with fix for the `backplane.identity` fields
 
 ## 0.17.2 (2026-03-25)
-
-### Fixes
-
-- qcs-cli 'internal' feature for installation from registry
-
-## 0.17.2-dev-199.0 (2026-03-24)
 
 ### Fixes
 
@@ -387,20 +285,6 @@
 
 #### update service-model again
 
-## 0.12.8-dev.1 (2025-10-30)
-
-### Fixes
-
-#### update service-model again
-
-#### 'unhide' the cargo-config for private registry
-
-## 0.12.8-dev.0 (2025-10-30)
-
-### Fixes
-
-#### update service-model again
-
 ## 0.12.7 (2025-10-23)
 
 ### Fixes
@@ -412,56 +296,6 @@
 ### Fixes
 
 #### publish to CodeArtifact
-
-## 0.12.6-dev.11 (2025-10-09)
-
-### Fixes
-
-#### publish to code-artifact
-
-#### docs for release
-
-#### explicitly set 'publish' in all crates
-
-#### set publish to 'false' for public crates, so they don't get double-published
-
-#### map scope tags to crates
-
-#### force token auth for crates-io; run all publishing on a single tag
-
-#### explicitly use the variable for the cargo-registry token
-
-#### import public-grpc 'tonic' crate instead of including the file
-
-#### push tags individually
-
-#### non-interruptible; don't permit running knope releases on release commits
-
-#### separate 'release'/'prerelease' flows in knope are not necessary
-
-## 0.12.6-dev.10 (2025-10-09)
-
-### Fixes
-
-#### publish to code-artifact
-
-#### docs for release
-
-#### explicitly set 'publish' in all crates
-
-#### set publish to 'false' for public crates, so they don't get double-published
-
-#### map scope tags to crates
-
-#### force token auth for crates-io; run all publishing on a single tag
-
-#### explicitly use the variable for the cargo-registry token
-
-#### import public-grpc 'tonic' crate instead of including the file
-
-#### push tags individually
-
-#### non-interruptible; don't permit running knope releases on release commits
 
 ## 0.12.5 (2025-10-01)
 
@@ -591,12 +425,6 @@
 ### Breaking Changes
 
 #### enable 'unknown' enum variants
-
-### Features
-
-#### add support for new 'post-processing' phase
-
-## 0.9.3-rc.0 (2024-09-13)
 
 ### Features
 

@@ -2,10 +2,10 @@
 use std::{pin::Pin, sync::Arc};
 
 use futures::Future;
+use jiff::Timestamp;
 use jsonwebtoken::{Algorithm, DecodingKey, Validation};
 use oauth2::TokenResponse;
 use serde::{Deserialize, Serialize};
-use time::OffsetDateTime;
 use tokio::sync::{Mutex, Notify, RwLock};
 use tokio_util::sync::CancellationToken;
 
@@ -827,7 +827,7 @@ pub(crate) async fn persist_oauth_session(
         return Ok(());
     };
 
-    let now = OffsetDateTime::now_utc();
+    let now = Timestamp::now();
     Secrets::write_tokens(
         secrets_path,
         credentials_name,
@@ -1287,7 +1287,6 @@ mod test {
     use httpmock::prelude::*;
     use oauth2_test_server::{IssuerConfig, OAuthTestServer};
     use rstest::rstest;
-    use time::format_description::well_known::Rfc3339;
     use tokio::time::Instant;
     use toml_edit::DocumentMut;
 
@@ -1519,7 +1518,7 @@ updated_at = "2024-01-01T00:00:00Z"
                     jail.set_env("QCS_SECRETS_READ_ONLY", read_only_env);
                 }
 
-                let before_refresh = OffsetDateTime::now_utc();
+                let before_refresh = Timestamp::now();
 
                 dispatcher
                     .refresh(
@@ -1566,11 +1565,13 @@ updated_at = "2024-01-01T00:00:00Z"
                 );
 
                 assert!(
-                    OffsetDateTime::parse(
-                        token_payload.get("updated_at").unwrap().as_str().unwrap(),
-                        &Rfc3339
-                    )
-                    .unwrap()
+                    token_payload
+                        .get("updated_at")
+                        .unwrap()
+                        .as_str()
+                        .unwrap()
+                        .parse::<Timestamp>()
+                        .unwrap()
                         > before_refresh
                 );
 

@@ -28,7 +28,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct User {
     #[serde(rename = "createdTime")]
-    pub created_time: chrono::DateTime<chrono::FixedOffset>,
+    pub created_time: jiff::Timestamp,
 
     #[serde(rename = "id")]
     pub id: i64,
@@ -41,11 +41,7 @@ pub struct User {
 }
 
 impl User {
-    pub fn new(
-        created_time: chrono::DateTime<chrono::FixedOffset>,
-        id: i64,
-        idp_id: String,
-    ) -> User {
+    pub fn new(created_time: jiff::Timestamp, id: i64, idp_id: String) -> User {
         User {
             created_time,
             id,

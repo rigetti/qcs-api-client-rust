@@ -96,7 +96,7 @@ pub struct FindAvailableReservationsClapParams {
     #[arg(long)]
     pub quantum_processor_id: String,
     #[arg(long)]
-    pub start_time_from: chrono::DateTime<chrono::FixedOffset>,
+    pub start_time_from: jiff::Timestamp,
     #[arg(long)]
     pub duration: String,
     #[arg(long)]
@@ -711,7 +711,7 @@ async fn find_available_reservations_inner(
     configuration: &configuration::Configuration,
     backoff: &mut ExponentialBackoff,
     quantum_processor_id: &str,
-    start_time_from: chrono::DateTime<chrono::FixedOffset>,
+    start_time_from: jiff::Timestamp,
     duration: &str,
     page_size: Option<i64>,
     page_token: Option<&str>,
@@ -768,7 +768,7 @@ async fn find_available_reservations_inner(
         &p_query_quantum_processor_id.to_string(),
     )]);
     local_var_req_builder =
-        local_var_req_builder.query(&[("startTimeFrom", &p_query_start_time_from.to_rfc3339())]);
+        local_var_req_builder.query(&[("startTimeFrom", &p_query_start_time_from.to_string())]);
     local_var_req_builder =
         local_var_req_builder.query(&[("duration", &p_query_duration.to_string())]);
 
@@ -848,7 +848,7 @@ async fn find_available_reservations_inner(
 pub async fn find_available_reservations(
     configuration: &configuration::Configuration,
     quantum_processor_id: &str,
-    start_time_from: chrono::DateTime<chrono::FixedOffset>,
+    start_time_from: jiff::Timestamp,
     duration: &str,
     page_size: Option<i64>,
     page_token: Option<&str>,

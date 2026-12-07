@@ -729,9 +729,9 @@ mod test {
     #![allow(clippy::result_large_err, reason = "happens in figment tests")]
 
     use httpmock::prelude::*;
+    use jiff::{SignedDuration, Timestamp};
     use jsonwebtoken::{EncodingKey, Header, encode};
     use serde::Serialize;
-    use time::{Duration, OffsetDateTime};
     use tokio_util::sync::CancellationToken;
 
     use crate::configuration::{
@@ -1013,14 +1013,14 @@ token_type = "Bearer"
     impl Claims {
         fn new_valid() -> Self {
             Self {
-                exp: (OffsetDateTime::now_utc() + Duration::seconds(100)).unix_timestamp(),
+                exp: (Timestamp::now() + SignedDuration::from_secs(100)).as_second(),
                 ..Self::default()
             }
         }
 
         fn new_expired() -> Self {
             Self {
-                exp: (OffsetDateTime::now_utc() - Duration::seconds(100)).unix_timestamp(),
+                exp: (Timestamp::now() - SignedDuration::from_secs(100)).as_second(),
                 ..Self::default()
             }
         }

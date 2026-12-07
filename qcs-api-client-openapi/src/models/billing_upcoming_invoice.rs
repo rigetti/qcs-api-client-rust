@@ -30,10 +30,10 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct BillingUpcomingInvoice {
     #[serde(rename = "periodEnd")]
-    pub period_end: chrono::DateTime<chrono::FixedOffset>,
+    pub period_end: jiff::Timestamp,
 
     #[serde(rename = "periodStart")]
-    pub period_start: chrono::DateTime<chrono::FixedOffset>,
+    pub period_start: jiff::Timestamp,
 
     #[serde(rename = "startingBalance")]
     pub starting_balance: i64,
@@ -54,8 +54,8 @@ pub struct BillingUpcomingInvoice {
 impl BillingUpcomingInvoice {
     /// An unfinalized billing invoice.
     pub fn new(
-        period_end: chrono::DateTime<chrono::FixedOffset>,
-        period_start: chrono::DateTime<chrono::FixedOffset>,
+        period_end: jiff::Timestamp,
+        period_start: jiff::Timestamp,
         starting_balance: i64,
         status: models::BillingInvoiceStatus,
         subtotal: i64,

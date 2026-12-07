@@ -138,9 +138,6 @@ pub enum WriteError {
     /// TOML table could not be found.
     #[error("The table `{0}` does not exist.")]
     MissingTable(String),
-    /// There was an error with time formatting
-    #[error("Error formatting time: {0}.")]
-    TimeFormat(#[from] time::error::Format),
     /// There was an error writing or persisting the temporary secrets file during access token refresh.
     #[error("Error writing or persisting temporary secrets file during access token refresh: {0}")]
     TempFile(#[from] async_tempfile::Error),

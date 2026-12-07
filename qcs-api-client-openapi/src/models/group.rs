@@ -28,7 +28,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Group {
     #[serde(rename = "createdTime")]
-    pub created_time: chrono::DateTime<chrono::FixedOffset>,
+    pub created_time: jiff::Timestamp,
 
     #[serde(rename = "description")]
     pub description: String,
@@ -37,23 +37,23 @@ pub struct Group {
     pub id: String,
 
     #[serde(rename = "lastMembershipUpdatedTime")]
-    pub last_membership_updated_time: chrono::DateTime<chrono::FixedOffset>,
+    pub last_membership_updated_time: jiff::Timestamp,
 
     #[serde(rename = "name")]
     pub name: String,
 
     #[serde(rename = "updatedTime")]
-    pub updated_time: chrono::DateTime<chrono::FixedOffset>,
+    pub updated_time: jiff::Timestamp,
 }
 
 impl Group {
     pub fn new(
-        created_time: chrono::DateTime<chrono::FixedOffset>,
+        created_time: jiff::Timestamp,
         description: String,
         id: String,
-        last_membership_updated_time: chrono::DateTime<chrono::FixedOffset>,
+        last_membership_updated_time: jiff::Timestamp,
         name: String,
-        updated_time: chrono::DateTime<chrono::FixedOffset>,
+        updated_time: jiff::Timestamp,
     ) -> Group {
         Group {
             created_time,
